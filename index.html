@@ -1,0 +1,480 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="theme-color" content="#f5f0e8">
+<title>Where You Are</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #f5f0e8;
+    --surface: #ede8df;
+    --surface2: #e6e0d6;
+    --border: #d8d2c6;
+    --border-hover: #c4beb2;
+    --muted: #b0a898;
+    --dim: #8a8274;
+    --mid: #6e6658;
+    --text: #4a4438;
+    --strong: #2c2620;
+    --sans: 'Instrument Sans', -apple-system, system-ui, sans-serif;
+    --mono: 'IBM Plex Mono', 'SF Mono', monospace;
+  }
+  *,*::before,*::after{box-sizing:border-box;margin:0;padding:0;}
+  html{-webkit-text-size-adjust:100%;}
+  body{
+    min-height:100vh;min-height:100dvh;
+    background:var(--bg);color:var(--text);
+    font-family:var(--sans);-webkit-font-smoothing:antialiased;
+  }
+  .wrap{
+    max-width:540px;margin:0 auto;
+    padding:40px 22px 0;
+  }
+  .wrap-bottom{
+    max-width:540px;margin:0 auto;
+    padding:0 22px 100px;
+  }
+
+  /* Header */
+  header{margin-bottom:32px;text-align:center;}
+  .header-row{
+    display:flex;align-items:center;justify-content:center;gap:10px;
+    margin-bottom:4px;position:relative;
+  }
+  h1{font-size:17px;font-weight:600;color:var(--strong);letter-spacing:-0.01em;}
+  .header-actions{position:absolute;right:0;display:flex;gap:6px;}
+  .btn-h{
+    background:var(--surface);border:1px solid var(--border);border-radius:8px;
+    color:var(--mid);font-size:12px;padding:6px 12px;
+    cursor:pointer;font-family:var(--sans);font-weight:500;transition:all 0.15s;
+  }
+  .btn-h:hover{background:var(--surface2);border-color:var(--border-hover);color:var(--text);}
+  .btn-h:active{transform:scale(0.97);}
+  .btn-h.on{background:var(--strong);color:var(--bg);border-color:var(--strong);}
+  .coords{
+    font-family:var(--mono);font-size:11px;color:var(--muted);
+    font-variant-numeric:tabular-nums;letter-spacing:0.02em;font-weight:400;
+  }
+  .intro{
+    font-size:15px;color:var(--dim);font-weight:400;
+    margin-bottom:24px;line-height:1.4;font-style:italic;text-align:center;
+  }
+  .btn-locate{
+    display:block;width:100%;padding:16px 0;
+    background:var(--strong);color:var(--bg);
+    border:none;border-radius:14px;font-size:14px;
+    font-family:var(--sans);font-weight:600;
+    cursor:pointer;transition:all 0.2s;
+  }
+  .btn-locate:hover{background:var(--text);transform:translateY(-1px);box-shadow:0 4px 16px rgba(44,38,32,0.12);}
+  .btn-locate:active{transform:scale(0.99);}
+  .btn-locate:disabled{background:var(--surface2);color:var(--muted);cursor:wait;transform:none;box-shadow:none;}
+
+  /* Settings - stays in wrap */
+  .settings{
+    margin-bottom:24px;padding:16px 0;
+    border-top:1px solid var(--border);border-bottom:1px solid var(--border);
+    animation:fadeIn 0.2s ease;
+  }
+  @keyframes fadeIn{from{opacity:0}to{opacity:1}}
+  .settings-top{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;}
+  .settings-label{font-size:12px;font-weight:600;color:var(--mid);}
+  .settings-btns{display:flex;gap:6px;}
+  .btn-sm{
+    background:var(--surface);border:1px solid var(--border);border-radius:6px;
+    color:var(--dim);font-size:11px;padding:3px 8px;
+    cursor:pointer;font-family:var(--sans);font-weight:500;transition:all 0.15s;
+  }
+  .btn-sm:hover{background:var(--surface2);color:var(--text);}
+  .toggle-row{
+    display:flex;align-items:center;gap:10px;
+    background:none;border:none;padding:7px 0;width:100%;
+    cursor:pointer;font-family:var(--sans);text-align:left;
+  }
+  .toggle-row:hover{opacity:0.75;}
+  .sw{width:32px;height:18px;border-radius:9px;flex-shrink:0;position:relative;transition:background 0.2s;}
+  .sw.on{background:var(--strong);}
+  .sw.off{background:var(--border);}
+  .sw::after{
+    content:'';position:absolute;top:2px;width:14px;height:14px;border-radius:50%;
+    background:white;transition:left 0.2s;box-shadow:0 1px 3px rgba(0,0,0,0.12);
+  }
+  .sw.on::after{left:16px;}
+  .sw.off::after{left:2px;}
+  .sw-name{font-size:13px;color:var(--text);flex:1;font-weight:400;}
+  .sw-name.off{color:var(--muted);}
+  .sw-scale{font-family:var(--mono);font-size:10px;color:var(--muted);font-weight:300;}
+  .sdiv{height:1px;background:var(--border);margin:8px 0;opacity:0.5;}
+
+  /* Stack - full width */
+  .stack{display:flex;flex-direction:column;width:100%;}
+  .layer{
+    padding:16px 20px;
+    text-align:center;cursor:pointer;
+    transition:filter 0.15s ease;
+    animation:pop 0.35s cubic-bezier(0.34,1.56,0.64,1) both;
+    position:relative;
+    border:none;
+  }
+  .layer:hover{filter:brightness(0.97);}
+  .layer:active{filter:brightness(0.94);}
+  .layer.empty{opacity:0.2;pointer-events:none;}
+  @keyframes pop{
+    from{opacity:0;transform:translateY(6px);}
+    to{opacity:1;transform:translateY(0);}
+  }
+  .l-val{
+    font-size:16px;line-height:1.4;font-weight:500;letter-spacing:-0.01em;
+    transition:transform 0.2s ease;
+  }
+  .l-label{
+    font-family:var(--mono);font-size:10px;letter-spacing:0.06em;text-transform:uppercase;
+    font-weight:400;
+    max-height:0;opacity:0;overflow:hidden;
+    transition:max-height 0.25s ease,opacity 0.2s ease,margin-top 0.25s ease;
+    margin-top:0;
+  }
+  .layer.reveal .l-label{max-height:20px;opacity:1;margin-top:6px;}
+  .layer.reveal .l-val{transform:translateY(-2px);}
+  .l-search{font-size:14px;color:var(--muted);font-style:italic;}
+  .l-nil{font-size:14px;color:var(--border-hover);}
+
+  /* Skeleton */
+  .skel-wrap{display:flex;flex-direction:column;}
+  .sk{height:52px;background:var(--surface);animation:sh 1.4s ease-in-out infinite;}
+  .sk:nth-child(odd){background:var(--surface2);}
+  @keyframes sh{0%,100%{opacity:0.4;}50%{opacity:0.8;}}
+
+  /* Actions & hint */
+  .acts{display:flex;gap:8px;margin-top:20px;}
+  .btn-a{
+    flex:1;padding:12px 0;
+    background:var(--surface);border:1px solid var(--border);
+    color:var(--mid);border-radius:12px;font-size:13px;
+    font-family:var(--sans);font-weight:500;
+    cursor:pointer;transition:all 0.15s;
+  }
+  .btn-a:hover{background:var(--surface2);border-color:var(--border-hover);color:var(--text);transform:translateY(-1px);}
+  .hint{
+    text-align:center;font-size:11px;color:var(--muted);
+    margin-top:14px;font-style:italic;
+    animation:fadeIn 0.5s ease 1.5s both;
+  }
+
+  /* Share */
+  .sh-over{
+    position:fixed;inset:0;background:rgba(44,38,32,0.2);
+    backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);
+    z-index:99;animation:fadeIn 0.2s ease;
+  }
+  .sh-panel{
+    position:fixed;bottom:0;left:0;right:0;
+    background:var(--bg);border-top:1px solid var(--border);
+    padding:20px 20px max(20px,env(safe-area-inset-bottom));
+    z-index:100;animation:pUp 0.35s cubic-bezier(0.34,1.56,0.64,1);
+    max-height:75vh;overflow-y:auto;
+    border-radius:18px 18px 0 0;
+    box-shadow:0 -8px 40px rgba(44,38,32,0.1);
+  }
+  @keyframes pUp{from{transform:translateY(100%);}to{transform:translateY(0);}}
+  .sh-preview{
+    background:var(--surface);border:1px solid var(--border);border-radius:12px;
+    padding:16px;margin-bottom:14px;font-family:var(--mono);
+    font-size:12px;line-height:1.9;color:var(--text);
+    white-space:pre-line;max-height:45vh;overflow-y:auto;font-weight:400;
+    text-align:center;
+  }
+  .sh-btns{display:flex;gap:8px;}
+  .btn-sh{
+    flex:1;padding:13px 0;border:none;border-radius:12px;font-size:13px;
+    font-family:var(--sans);font-weight:600;cursor:pointer;transition:all 0.15s;
+  }
+  .btn-sh.go{background:var(--strong);color:var(--bg);}
+  .btn-sh.go:hover{background:var(--text);transform:translateY(-1px);}
+  .btn-sh.no{background:var(--surface);color:var(--mid);border:1px solid var(--border);}
+  .btn-sh.no:hover{background:var(--surface2);color:var(--text);}
+  .toast{
+    position:fixed;bottom:100px;left:50%;transform:translateX(-50%);
+    background:var(--strong);color:var(--bg);padding:10px 22px;
+    border-radius:12px;font-size:13px;font-family:var(--sans);
+    font-weight:600;z-index:200;
+    animation:tIn 0.3s cubic-bezier(0.34,1.56,0.64,1),tOut 0.2s ease 1.7s forwards;
+  }
+  @keyframes tIn{from{opacity:0;transform:translateX(-50%) translateY(10px) scale(0.9);}to{opacity:1;transform:translateX(-50%) translateY(0) scale(1);}}
+  @keyframes tOut{to{opacity:0;transform:translateX(-50%) translateY(-6px);}}
+
+  footer{
+    margin-top:44px;padding-top:14px;border-top:1px solid var(--border);
+    font-size:11px;color:var(--muted);line-height:1.8;text-align:center;
+  }
+  footer a{color:var(--dim);text-decoration:none;}
+  footer a:hover{text-decoration:underline;}
+  .err{color:#a86050;font-size:13px;margin-top:14px;line-height:1.5;text-align:center;}
+
+  @media(max-width:420px){
+    .wrap,.wrap-bottom{padding-left:18px;padding-right:18px;}
+    .l-val{font-size:15px;}
+    h1{font-size:16px;}
+  }
+</style>
+</head>
+<body>
+
+<div class="wrap">
+  <header>
+    <div class="header-row">
+      <h1>Where You Are</h1>
+      <div class="header-actions" id="hActs" style="display:none">
+        <button class="btn-h" id="bShare" onclick="openShare()">Share</button>
+        <button class="btn-h" id="bLayers" onclick="toggleSettings()">Layers</button>
+      </div>
+    </div>
+    <p class="coords" id="coords"></p>
+  </header>
+  <div id="sPanel"></div>
+</div>
+
+<div id="main">
+  <div class="wrap">
+    <p class="intro">From the street to the stars.</p>
+    <button class="btn-locate" id="bLoc" onclick="locate()">Locate</button>
+  </div>
+</div>
+
+<div class="wrap-bottom">
+  <div id="errBox"></div>
+  <div id="bottomActs"></div>
+  <footer>
+    <p>Location via <a href="https://www.openstreetmap.org/" target="_blank" rel="noopener">OpenStreetMap</a> · Indigenous territories via <a href="https://native-land.ca/" target="_blank" rel="noopener">Native Land Digital</a></p>
+    <p>Cosmic data reflects current astronomical consensus.</p>
+  </footer>
+</div>
+
+<div id="shPanel"></div>
+<div id="tBox"></div>
+
+<script>
+const PALETTE=[
+  {bg:"#efe5d2",label:"#8a6d3e",val:"#5c4422"},
+  {bg:"#ede3d0",label:"#867040",val:"#5a4826"},
+  {bg:"#ebe3d0",label:"#7e6e42",val:"#564a2a"},
+  {bg:"#e9e3d0",label:"#786c44",val:"#524c2e"},
+  {bg:"#e7e3ce",label:"#6e6c3e",val:"#484830"},
+  {bg:"#e5e3ce",label:"#687040",val:"#444c32"},
+  {bg:"#e3e3d0",label:"#627442",val:"#405034"},
+  {bg:"#e1e3d2",label:"#5c7844",val:"#3c5436"},
+  {bg:"#dfe3d2",label:"#587a46",val:"#3a5638"},
+  {bg:"#dce3d6",label:"#4a7a56",val:"#345a3e"},
+  {bg:"#d9e3da",label:"#447c62",val:"#306044"},
+  {bg:"#d7e3de",label:"#3e7e72",val:"#2c6458"},
+  {bg:"#d5e1e0",label:"#387c80",val:"#286468"},
+  {bg:"#d3dfe2",label:"#347a8a",val:"#246272"},
+  {bg:"#d3dde4",label:"#30788e",val:"#225e76"},
+  {bg:"#d3dbe4",label:"#327494",val:"#245c7a"},
+  {bg:"#d3d9e4",label:"#346e98",val:"#26587e"},
+  {bg:"#d3d7e4",label:"#3668a0",val:"#285484"},
+  {bg:"#d5d7e4",label:"#3a62a2",val:"#2a5088"},
+  {bg:"#d5d5e4",label:"#3e5ca4",val:"#2e4c8c"},
+  {bg:"#d7d5e4",label:"#4256a4",val:"#32488e"},
+  {bg:"#d7d3e4",label:"#4852a2",val:"#364490"},
+  {bg:"#d9d3e4",label:"#4e4ea0",val:"#3a4092"},
+  {bg:"#dbd3e4",label:"#544a9e",val:"#3e3c92"},
+  {bg:"#ddd3e4",label:"#5a469c",val:"#423890"},
+  {bg:"#dfd3e2",label:"#60429a",val:"#46348e"},
+  {bg:"#e1d3e2",label:"#663e98",val:"#4a308c"},
+  {bg:"#e3d3e0",label:"#6c3a96",val:"#4e2c8a"},
+  {bg:"#e5d3de",label:"#723694",val:"#522888"},
+];
+
+const LAYERS=[
+  {id:"street",label:"Street",src:"geo",key:"road"},
+  {id:"neighborhood",label:"Neighborhood",src:"geo",key:"neighbourhood"},
+  {id:"suburb",label:"Suburb / District",src:"geo",key:"suburb"},
+  {id:"city",label:"City",src:"geo",key:"city"},
+  {id:"county",label:"County",src:"geo",key:"county"},
+  {id:"state",label:"State",src:"geo",key:"state"},
+  {id:"watershed",label:"Watershed",src:"async",key:"watershed"},
+  {id:"indigenous",label:"Indigenous Land",src:"async",key:"indigenous"},
+  {id:"landtype",label:"Land Designation",src:"geo",key:"landtype"},
+  {id:"country",label:"Country",src:"geo",key:"country"},
+  {id:"continent",label:"Continent",src:"d",key:"continent"},
+  {id:"tectonicplate",label:"Tectonic Plate",src:"d",key:"tectonicplate"},
+  {id:"hemisphere_ns",label:"Hemisphere",src:"d",key:"hemisphere_ns"},
+  {id:"hemisphere_ew",label:"Hemisphere",src:"d",key:"hemisphere_ew"},
+  {id:"planet",label:"Planet",src:"s",v:"Earth"},
+  {id:"zone",label:"Planetary Zone",src:"s",v:"Inner Solar System · Habitable Zone"},
+  {id:"system",label:"Planetary System",src:"s",v:"Sol System"},
+  {id:"interstellar",label:"Stellar Neighborhood",src:"s",v:"Local Interstellar Cloud"},
+  {id:"bubble",label:"Interstellar Region",src:"s",v:"Local Bubble"},
+  {id:"arm",label:"Galactic Arm",src:"s",v:"Orion–Cygnus Arm (Orion Spur)"},
+  {id:"galpos",label:"Galactic Position",src:"s",v:"Milky Way · Galactic Habitable Zone"},
+  {id:"galaxy",label:"Galaxy",src:"s",v:"The Milky Way"},
+  {id:"subgroup",label:"Satellite Galaxies",src:"s",v:"Milky Way Subgroup"},
+  {id:"localgroup",label:"Galactic Group",src:"s",v:"The Local Group"},
+  {id:"virgo",label:"Supercluster",src:"s",v:"Virgo Supercluster"},
+  {id:"laniakea",label:"Galactic Supercluster",src:"s",v:"Laniakea Supercluster"},
+  {id:"filament",label:"Galactic Filament",src:"s",v:"Pisces–Cetus Supercluster Complex"},
+  {id:"observable",label:"Observable Universe",src:"s",v:"The Observable Universe"},
+  {id:"universe",label:"Universe",src:"s",v:"The Universe"},
+];
+
+const CC={US:"NA",CA:"NA",MX:"NA",GT:"NA",BZ:"NA",HN:"NA",SV:"NA",NI:"NA",CR:"NA",PA:"NA",CU:"NA",JM:"NA",HT:"NA",DO:"NA",PR:"NA",TT:"NA",BS:"NA",BB:"NA",BR:"SA",AR:"SA",CL:"SA",CO:"SA",PE:"SA",VE:"SA",EC:"SA",BO:"SA",PY:"SA",UY:"SA",GY:"SA",SR:"SA",GB:"EU",FR:"EU",DE:"EU",IT:"EU",ES:"EU",PT:"EU",NL:"EU",BE:"EU",AT:"EU",CH:"EU",SE:"EU",NO:"EU",DK:"EU",FI:"EU",IE:"EU",PL:"EU",CZ:"EU",SK:"EU",HU:"EU",RO:"EU",BG:"EU",GR:"EU",HR:"EU",RS:"EU",UA:"EU",BY:"EU",LT:"EU",LV:"EU",EE:"EU",SI:"EU",BA:"EU",ME:"EU",MK:"EU",AL:"EU",IS:"EU",LU:"EU",MT:"EU",CY:"EU",MD:"EU",RU:"EU",CN:"AS",JP:"AS",KR:"AS",IN:"AS",ID:"AS",TH:"AS",VN:"AS",PH:"AS",MY:"AS",SG:"AS",PK:"AS",BD:"AS",MM:"AS",KH:"AS",LA:"AS",NP:"AS",LK:"AS",MN:"AS",KZ:"AS",UZ:"AS",TM:"AS",KG:"AS",TJ:"AS",AF:"AS",IQ:"AS",IR:"AS",SY:"AS",JO:"AS",LB:"AS",IL:"AS",SA:"AS",AE:"AS",QA:"AS",BH:"AS",KW:"AS",OM:"AS",YE:"AS",TR:"AS",GE:"AS",AM:"AS",AZ:"AS",TW:"AS",AU:"OC",NZ:"OC",PG:"OC",FJ:"OC",WS:"OC",TO:"OC",VU:"OC",SB:"OC",EG:"AF",ZA:"AF",NG:"AF",KE:"AF",ET:"AF",GH:"AF",TZ:"AF",UG:"AF",DZ:"AF",MA:"AF",TN:"AF",LY:"AF",SD:"AF",SS:"AF",SN:"AF",ML:"AF",BF:"AF",NE:"AF",TD:"AF",CM:"AF",CI:"AF",MG:"AF",MZ:"AF",ZW:"AF",ZM:"AF",AO:"AF",CD:"AF",CG:"AF",GA:"AF",RW:"AF",BI:"AF",DJ:"AF",ER:"AF",SO:"AF",MW:"AF",BW:"AF",SZ:"AF",LS:"AF",LR:"AF",SL:"AF",GN:"AF",GM:"AF",CV:"AF",MU:"AF",SC:"AF",TG:"AF",BJ:"AF",AQ:"AN"};
+const CN={AF:"Africa",AN:"Antarctica",AS:"Asia",EU:"Europe",NA:"North America",OC:"Oceania",SA:"South America"};
+
+let g={},tg={},loc=null,sOn=false,enr=false;
+try{const s=localStorage.getItem("wya7");if(s)tg=JSON.parse(s);else LAYERS.forEach(l=>tg[l.id]=true);}catch(e){LAYERS.forEach(l=>tg[l.id]=true);}
+function sv(){try{localStorage.setItem("wya7",JSON.stringify(tg));}catch(e){}}
+
+function plate(a,o){
+  if(a>60&&o>-170&&o<-50)return"North American Plate";if(a>25&&a<50&&o>-130&&o<-60)return"North American Plate";
+  if(a>10&&a<25&&o>-120&&o<-75)return"Caribbean Plate";if(a<10&&a>-60&&o>-80&&o<-35)return"South American Plate";
+  if(a>35&&a<72&&o>-10&&o<45)return"Eurasian Plate";if(a>10&&a<35&&o>25&&o<45)return"Arabian Plate";
+  if(a>0&&a<35&&o>60&&o<100)return"Indo-Australian Plate";if(a<0&&o>100&&o<180)return"Indo-Australian Plate";
+  if(a>-35&&a<10&&o>-20&&o<55)return"African Plate";if(a<-60)return"Antarctic Plate";
+  if(a>30&&a<65&&o>45&&o<180)return"Eurasian Plate";if(a>-50&&a<60&&o>-180&&o<-100)return"Pacific Plate";
+  return"Plate boundary region";
+}
+function vl(l){return l.src==="s"?l.v:g[l.key]||null;}
+
+function toggleSettings(){
+  sOn=!sOn;document.getElementById("bLayers").classList.toggle("on",sOn);
+  rSet();if(!sOn)rStack();
+}
+function tL(id){tg[id]=!tg[id];sv();rSet();}
+function sAll(v){LAYERS.forEach(l=>tg[l.id]=v);sv();rSet();}
+
+function rSet(){
+  const p=document.getElementById("sPanel");
+  if(!sOn){p.innerHTML="";return;}
+  let h=`<div class="settings"><div class="settings-top"><span class="settings-label">Visible layers</span><div class="settings-btns"><button class="btn-sm" onclick="sAll(true)">All</button><button class="btn-sm" onclick="sAll(false)">None</button></div></div>`;
+  LAYERS.forEach((l,i)=>{
+    if(i===4||i===9||i===14)h+=`<div class="sdiv"></div>`;
+    const on=tg[l.id];
+    h+=`<button class="toggle-row" onclick="tL('${l.id}')"><span class="sw ${on?'on':'off'}"></span><span class="sw-name ${on?'':'off'}">${l.label}</span></button>`;
+  });
+  h+=`</div>`;p.innerHTML=h;
+}
+
+function tapLayer(el){
+  const was=el.classList.contains('reveal');
+  document.querySelectorAll('.layer.reveal').forEach(x=>x.classList.remove('reveal'));
+  if(!was)el.classList.add('reveal');
+}
+
+function rStack(){
+  if(sOn||!loc)return;
+  const m=document.getElementById("main");
+  let h='<div class="stack">',vi=0;
+  LAYERS.forEach((l,li)=>{
+    if(!tg[l.id])return;
+    const v=vl(l),sr=enr&&l.src==="async"&&!v,em=!v&&!sr;
+    const c=PALETTE[li]||PALETTE[PALETTE.length-1];
+    h+=`<div class="layer${em?' empty':''}" style="animation-delay:${vi*40}ms;background:${c.bg}" onclick="tapLayer(this)">`;
+    if(sr)h+=`<span class="l-search">searching…</span>`;
+    else if(v)h+=`<span class="l-val" style="color:${c.val}">${v}</span>`;
+    else h+=`<span class="l-nil">·</span>`;
+    h+=`<div class="l-label" style="color:${c.label}">${l.label}</div>`;
+    h+=`</div>`;vi++;
+  });
+  h+=`</div>`;
+  m.innerHTML=h;
+
+  document.getElementById("bottomActs").innerHTML=`
+    <p class="hint">tap any row to see what it is</p>
+    <div class="acts">
+      <button class="btn-a" onclick="locate()">Refresh</button>
+      <button class="btn-a" onclick="openShare()">Share</button>
+    </div>`;
+}
+
+function showSkel(){
+  const m=document.getElementById("main");
+  let h='<div class="skel-wrap">';
+  for(let i=0;i<12;i++)h+=`<div class="sk" style="animation-delay:${i*.07}s;height:${48+Math.random()*8}px"></div>`;
+  h+='</div>';m.innerHTML=h;
+  document.getElementById("bottomActs").innerHTML="";
+}
+
+function bldShare(){
+  let ln=[];
+  LAYERS.forEach(l=>{if(!tg[l.id])return;const v=vl(l);if(!v)return;ln.push(v);});
+  ln.push("");
+  ln.push(`${loc.lat.toFixed(4)}°${loc.lat>=0?'N':'S'}, ${Math.abs(loc.lon).toFixed(4)}°${loc.lon>=0?'E':'W'}`);
+  ln.push("");ln.push("— Where You Are");
+  return ln.join("\n");
+}
+function openShare(){
+  if(!loc)return;const tx=bldShare();
+  document.getElementById("shPanel").innerHTML=`<div class="sh-over" onclick="closeShare()"></div><div class="sh-panel"><div class="sh-preview">${tx.replace(/\n/g,'<br>')}</div><div class="sh-btns"><button class="btn-sh no" onclick="closeShare()">Cancel</button><button class="btn-sh go" onclick="doShare()">Copy / Share</button></div></div>`;
+}
+function closeShare(){document.getElementById("shPanel").innerHTML="";}
+function doShare(){
+  const tx=bldShare();
+  if(navigator.share)navigator.share({title:"Where You Are",text:tx}).then(closeShare).catch(()=>cp(tx));
+  else cp(tx);
+}
+function cp(tx){navigator.clipboard.writeText(tx).then(()=>{closeShare();toast("Copied");}).catch(()=>{closeShare();toast("Could not copy");});}
+function toast(m){const c=document.getElementById("tBox");c.innerHTML=`<div class="toast">${m}</div>`;setTimeout(()=>c.innerHTML="",2200);}
+
+async function fInd(a,o){try{const r=await fetch(`https://native-land.ca/api/index.php?maps=territories&position=${a},${o}`);if(!r.ok)return null;const d=await r.json();if(d?.length>0)return d.map(x=>x.properties?.Name||x.properties?.name).filter(Boolean).join(" · ");}catch(e){}return null;}
+async function fWs(a,o,cc){
+  if(cc==="US"){try{const r=await fetch(`https://ofmpub.epa.gov/waters10/SpatialAssignment.Service?pGeometry=POINT(${o} ${a})&pLayer=WBDHU8&pReturnGeometry=FALSE&f=json`);if(r.ok){const d=await r.json();if(d?.output?.huc_8_name)return d.output.huc_8_name;}}catch(e){}}
+  try{const r=await fetch(`https://nominatim.openstreetmap.org/reverse?lat=${a}&lon=${o}&zoom=8&format=json&extratags=1`);if(r.ok){const d=await r.json();if(d.extratags?.["watershed:name"])return d.extratags["watershed:name"];}}catch(e){}return null;
+}
+
+async function locate(){
+  document.getElementById("errBox").innerHTML="";
+  sOn=false;document.getElementById("sPanel").innerHTML="";
+  document.getElementById("bLayers")?.classList.remove("on");
+  g={};
+  const b=document.getElementById("bLoc");
+  if(b){b.disabled=true;b.textContent="Locating…";}
+  showSkel();
+  try{
+    const pos=await new Promise((r,j)=>{navigator.geolocation.getCurrentPosition(r,j,{enableHighAccuracy:true,timeout:15000});});
+    const a=pos.coords.latitude,o=pos.coords.longitude;
+    loc={lat:a,lon:o};
+    document.getElementById("coords").textContent=`${a.toFixed(6)}° ${a>=0?'N':'S'}, ${Math.abs(o).toFixed(6)}° ${o>=0?'E':'W'}`;
+    const resp=await fetch(`https://nominatim.openstreetmap.org/reverse?lat=${a}&lon=${o}&format=json&addressdetails=1&extratags=1&namedetails=1&zoom=18`,{headers:{"Accept-Language":"en"}});
+    const data=await resp.json();const ad=data.address||{};
+    const cc=(ad.country_code||"").toUpperCase();
+    g={
+      road:ad.road||ad.pedestrian||ad.footway||ad.path||null,
+      neighbourhood:ad.neighbourhood||ad.quarter||null,
+      suburb:ad.suburb||ad.borough||ad.city_district||null,
+      city:ad.city||ad.town||ad.village||ad.hamlet||ad.municipality||null,
+      county:ad.county||ad.district||null,
+      state:ad.state||ad.province||ad.region||null,
+      country:ad.country||null,
+      continent:CC[cc]?CN[CC[cc]]:null,
+      hemisphere_ns:a>=0?"Northern Hemisphere":"Southern Hemisphere",
+      hemisphere_ew:o>=0?"Eastern Hemisphere":"Western Hemisphere",
+      tectonicplate:plate(a,o),
+      watershed:null,indigenous:null,landtype:null,
+    };
+    if(data.extratags){const et=data.extratags,p=[];if(et.ownership)p.push(et.ownership);if(et.operator)p.push(`Managed by ${et.operator}`);if(et.protection_title)p.push(et.protection_title);if(p.length)g.landtype=p.join(" · ");}
+    document.getElementById("hActs").style.display="flex";
+    rStack();
+    enr=true;rStack();
+    const[ind,ws]=await Promise.allSettled([fInd(a,o),fWs(a,o,cc)]);
+    if(ind.status==="fulfilled"&&ind.value)g.indigenous=ind.value;
+    if(ws.status==="fulfilled"&&ws.value)g.watershed=ws.value;
+    enr=false;rStack();
+  }catch(e){
+    loc=null;let m="Could not determine location.";
+    if(e.code===1)m="Location access denied. Please enable location permissions in your browser.";
+    else if(e.code===2)m="Position unavailable. Please try again.";
+    else if(e.code===3)m="Location request timed out.";
+    document.getElementById("errBox").innerHTML=`<p class="err">${m}</p>`;
+    document.getElementById("main").innerHTML=`<div class="wrap"><p class="intro">From the street to the stars.</p><button class="btn-locate" id="bLoc" onclick="locate()">Locate</button></div>`;
+  }
+}
+</script>
+</body>
+</html>
